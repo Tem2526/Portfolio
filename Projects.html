@@ -1,0 +1,395 @@
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        
+        nav { position: sticky; top: 0; padding: 20px; background-color: #ffffff; z-index: 1000; border-bottom: 1px solid #eaeaea; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1 style="margin: 0; text-align: center; font-family: 'Times New Roman', Times, serif;">My Portfolio</h1>
+    <div style="display: flex; gap: 30px; justify-content: center; margin-top: 10px;">
+        <a href="Portfolio webpage .html#home" onmouseover="this.style.color='blue'" onmouseout="this.style.color='black'" style="color: black; font-family: sans-serif; text-decoration: none;">Home</a>
+        <a href="Portfolio webpage .html#about" onmouseover="this.style.color='blue'" onmouseout="this.style.color='black'" style="color: black; font-family: sans-serif; text-decoration: none;">About</a>
+        <a href="Portfolio webpage .html#projects" onmouseover="this.style.color='blue'" onmouseout="this.style.color='black'" style="color: black; font-family: sans-serif; text-decoration: none;">Projects</a>
+        <a href="Portfolio webpage .html#contacts" onmouseover="this.style.color='blue'" onmouseout="this.style.color='black'" style="color: black; font-family: sans-serif; text-decoration: none;">Contacts</a>
+    </div>
+</nav>
+
+<section id="Arduino">
+    <div style="text-align: center; padding: 20px; max-width: 800px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+
+        <div style="margin-bottom: 50px;">
+            <h1 style="font-size: 40px; margin-bottom: 20px;">Arduino</h1>
+            <img src="animation line.gif" style="width: 250px; height: 250px; object-fit: cover; pointer-events: none; margin-bottom: 20px;">
+            <p style="font-size: 20px; line-height: 1.6; text-align: justify;">
+                This project presents an autonomous line-following robotic vehicle built around an Arduino Uno Rev3. 
+                It integrates multiple sensors including IR line sensors, rotary encoders, an HC-SR04 ultrasonic sensor, and an MPU-6050 IMU to achieve line tracking, obstacle detection, distance measurement, and motion sensing. 
+                The system is modular by design, allowing incremental testing and configuration switching between different sensing modes depending on the task at hand.
+            </p>
+        </div>
+
+        <div style="margin-bottom: 50px;">
+            <h1 style="font-size: 40px; margin-bottom: 20px;">Methodology</h1>
+            <img src="ir.gif" style="border-radius: 20%; width: 250px; height: 250px; object-fit: cover; pointer-events: none; margin-bottom: 20px;">
+            <p style="font-size: 20px; line-height: 1.6; text-align: justify;">
+                The development followed a modular sensor integration approach where each sensing subsystem was treated as an independent module with its own hardware connections and software handlers. 
+                For line following specifically, two infrared sensors were positioned side by side approximately 2-3 cm apart, facing downward at a 1-2 cm clearance above the floor. 
+                These IR sensors operate by emitting invisible light and measuring the reflected intensity: dark surfaces absorb more light resulting in a digital LOW reading, while white surfaces reflect more light producing a digital HIGH. 
+                This binary detection forms the basis of a simple but effective threshold-based control algorithm: when the left sensor detects the line (HIGH) and the right does not, the robot pivots right; when the right sensor detects the line and the left does not, the robot pivots left; when both detect, an intersection is recognized; when neither detects, the line is lost and a gentle search pattern initiates. 
+                A state-machine control structure was implemented alongside this, allowing the robot to transition between distinct states such as moving forward, stopped, and turning left based on real-time sensor inputs from all modules. For odometry, a hybrid strategy was used: the left encoder employed interrupt-driven digital counting for fast and precise measurements, while the right encoder used analog polling to conserve processing resources. 
+                Non-blocking timing was achieved using the millis() function for delays and turn detection, avoiding the use of delay() to keep sensor polling responsive throughout operation. Finally, each subsystem was tested independently before full system integration, which helped isolate electrical noise from the motors and resolve timing conflicts between sensors.
+            </p>
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <h1 style="font-size: 40px; margin-bottom: 20px;">Key Code Snippets</h1>
+            
+            <div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">1. Main Line Following Logic (State-Based Control)</h3>
+                <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+void followLine(int leftVal, int rightVal) {
+  if (leftVal == 0 && rightVal == 0) {
+    // State 1: Line not detected - search pattern
+  } else if (leftVal == 1 && rightVal == 0) {
+    pivotRight(); // State 2: Left sensor on line → turn right
+  } else if (leftVal == 0 && rightVal == 1) {
+    pivotLeft();  // State 3: Right sensor on line → turn left
+  } else if (leftVal == 1 && rightVal == 1) {
+    stopMotors(); // State 4: Both on line → intersection detected
+  }
+}</pre>
+            </div>
+
+            <div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">2. Turn Detection with Timing Heuristics</h3>
+                <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+if (wasOnLine && (millis() - lineLostTime > 150)) {
+  // 90° turn detected - aggressive pivot at 300 PWM
+} else if (wasOnLine && (millis() - lineLostTime <= 200)) {
+  // Gentle search turn using asymmetric PWM (90/200)
+}</pre>
+            </div>
+
+            <div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">3. Motor Control for Pivoting</h3>
+                <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+// Base forward speed: 180 PWM
+// Gentle turn: left=90 PWM, right=200 PWM
+// Aggressive turn: 300 PWM for sharp pivots</pre>
+            </div>
+
+            <div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">4. Control Timing Configuration</h3>
+                <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+// Control period: 15 ms (approximately 67 Hz loop rate)
+// 90° turn threshold: 150 ms line loss indicates corner
+// Search window: 200 ms for gentle line recovery</pre>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<section id="RaspberryPi">
+    <div style="text-align: center; padding: 20px; max-width: 800px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+
+        <div style="margin-bottom: 50px;">
+            <h1 style="font-size: 40px; margin-bottom: 20px;">Raspberry Pi</h1>
+            <img src="animation line.gif" style="width: 250px; height: 250px; object-fit: cover; pointer-events: none; margin-bottom: 20px;">
+            <p style="font-size: 20px; line-height: 1.6; text-align: justify;">
+                This project presents an autonomous line-following robot built around a Raspberry Pi 4 with a PiCamera module. 
+                The robot navigates a track with a black line on a white background while detecting eight different visual symbols: directional arrows (left, right, up, down), a triangular hazard symbol, a QR code, a fingerprint icon, and a recycling symbol.
+                 The teacher selects a random subset of symbols before each run and places them at unpredictable positions, so the robot never knows exactly what it will encounter. 
+                 The system implements two distinct computer vision tasks: line following using PID control and symbol recognition using multi-scale template matching.
+
+
+            </p>
+        </div>
+
+        <div style="margin-bottom: 50px;">
+            <h1 style="font-size: 40px; margin-bottom: 20px;">Methodology</h1>
+            <img src="ir.gif" style="border-radius: 20%; width: 250px; height: 250px; object-fit: cover; pointer-events: none; margin-bottom: 20px;">
+            <p style="font-size: 20px; line-height: 1.6; text-align: justify;">
+                The development followed a dual-module approach where line following and symbol detection were treated as independent subsystems.
+                 For line following, two different versions were implemented and compared. 
+                 The initial version used P-only control with a gain of 0.70, combined with a two-band lookahead system where the upper band received 60% weight and the lower band 40%, allowing the robot to anticipate curves.
+                  Otsu thresholding was used for adaptive binarization. The revised version adopted full PID control with gains set to Kp=0.60, Ki=0.20, and Kd=0.15, using fixed thresholding at value 80 instead of Otsu's method, and processing only the bottom half of the frame to reduce computational overhead. For symbol detection, a multi-scale template matching approach was implemented using seven scale factors from 0.7 to 1.3, allowing the system to recognize symbols at varying distances.
+                   The normalized cross-correlation method (cv2.TM_CCOEFF_NORMED) was used to compute similarity scores, and a confidence threshold of 0.4 was determined to be optimal after testing. 
+                   A cooldown mechanism prevented repeated detection of the same symbol for 10 frames. An alternative AI-based approach using Google's Teachable Machine was explored but could not be deployed due to Python 3.13 compatibility issues with TensorFlow Lite.
+                    Integration of line following and symbol detection into a single unified system was not completed within the available time.
+                
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <h1 style="font-size: 40px; margin-bottom: 20px;">Key Code Snippets</h1>
+            
+  <div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">1. Motor Control with Differential Steering</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+def move(left_speed, right_speed):
+    left_speed = max(-100, min(100, left_speed))
+    right_speed = max(-100, min(100, right_speed))
+    
+    # LEFT MOTOR
+    if left_speed > 0:
+        GPIO.output(IN1, False)
+        GPIO.output(IN2, True)
+        pwmA.ChangeDutyCycle(left_speed)
+    elif left_speed < 0:
+        GPIO.output(IN1, True)
+        GPIO.output(IN2, False)
+        pwmA.ChangeDutyCycle(-left_speed)
+    else:
+        GPIO.output(IN1, False)
+        GPIO.output(IN2, False)
+        pwmA.ChangeDutyCycle(0)
+    
+    # RIGHT MOTOR
+    if right_speed > 0:
+        GPIO.output(IN3, True)
+        GPIO.output(IN4, False)
+        pwmB.ChangeDutyCycle(right_speed)
+    elif right_speed < 0:
+        GPIO.output(IN3, False)
+        GPIO.output(IN4, True)
+        pwmB.ChangeDutyCycle(-right_speed)
+    else:
+        GPIO.output(IN3, False)
+        GPIO.output(IN4, False)
+        pwmB.ChangeDutyCycle(0)</pre>
+</div>
+
+<div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">2. Multi-Scale Template Matching</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+def multi_scale_match(self, gray, template):
+    best_conf = 0
+    best_loc = None
+    
+    h, w = template.shape
+    scales = [0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3]
+    
+    for scale in scales:
+        new_w = int(w * scale)
+        new_h = int(h * scale)
+        
+        if new_h > gray.shape[0] or new_w > gray.shape[1]:
+            continue
+        
+        scaled_template = cv2.resize(template, (new_w, new_h))
+        result = cv2.matchTemplate(gray, scaled_template, cv2.TM_CCOEFF_NORMED)
+        _, max_val, _, max_loc = cv2.minMaxLoc(result)
+        
+        if max_val > best_conf:
+            best_conf = max_val
+            best_loc = max_loc
+    
+    return best_conf, best_loc</pre>
+</div>
+
+<div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">3. Symbol Detection with Cooldown</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+class SymbolDetector:
+    def __init__(self, templates_dir="templates", threshold=0.4):
+        self.templates = {}
+        self.threshold = threshold
+        self.last_detection = None
+        self.detection_cooldown = 0
+        self.load_templates(templates_dir)
+    
+    def detect(self, frame):
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        
+        best_match = None
+        best_confidence = 0
+        best_location = None
+        
+        for name, template in self.templates.items():
+            max_val, max_loc = self.multi_scale_match(gray, template)
+            
+            if max_val > best_confidence:
+                best_confidence = max_val
+                best_match = name
+                best_location = max_loc
+        
+        if best_match and best_confidence >= self.threshold:
+            if best_match == self.last_detection and self.detection_cooldown > 0:
+                return None, best_confidence, None
+            else:
+                self.last_detection = best_match
+                self.detection_cooldown = 10
+                return best_match, best_confidence, best_location
+        else:
+            if self.detection_cooldown > 0:
+                self.detection_cooldown -= 1
+            return None, best_confidence, None</pre>
+</div>
+
+<div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">4. Line Following - Centroid Calculation</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+def find_centroid(binary_image):
+    moments = cv2.moments(binary_image)
+    if moments['m00'] > 500:  # Minimum area threshold
+        centroid_x = int(moments['m10'] / moments['m00'])
+        return centroid_x
+    return None
+
+def process_frame(frame):
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    _, binary = cv2.threshold(blurred, 80, 255, cv2.THRESH_BINARY_INV)
+    return binary</pre>
+</div>
+
+<div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">5. PID Control Implementation (Revised Version)</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+# PID gains
+Kp = 0.6
+Ki = 0.2
+Kd = 0.15
+
+integral = 0
+previous_error = 0
+base_speed = 45
+frame_center = 160
+
+while True:
+    frame = picam2.capture_array()
+    binary = process_frame(frame)
+    centroid_x = find_centroid(binary)
+    
+    if centroid_x is not None:
+        error = centroid_x - frame_center
+        error = error if abs(error) > 10 else 0  # Deadband
+        
+        dt = 0.02  # Fixed time step
+        integral += error * dt
+        integral = max(-1000, min(1000, integral))  # Anti-windup
+        derivative = (error - previous_error) / dt
+        
+        turn = (Kp * error) + (Ki * integral) + (Kd * derivative)
+        
+        left_speed = base_speed + turn
+        right_speed = base_speed - turn
+        move(left_speed, right_speed)
+        
+        previous_error = error
+    else:
+        stop()
+        integral = 0
+        previous_error = 0</pre>
+</div>
+
+<div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">6. Two-Band Lookahead (Initial Version)</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+# Two-band lookahead system
+BAND_H = 40
+BAND_GAP = 40
+MIN_WHITE_PIXELS = 180
+
+lower_band = roi_mask[-BAND_H:, :]
+upper_start = max(0, roi_mask.shape[0] - (BAND_H + BAND_GAP + BAND_H))
+upper_end = max(0, roi_mask.shape[0] - (BAND_H + BAND_GAP))
+upper_band = roi_mask[upper_start:upper_end, :]
+
+white_lower = cv2.countNonZero(lower_band)
+white_upper = cv2.countNonZero(upper_band)
+
+# Weighted centroid calculation
+cx_values = []
+weights = []
+
+if white_lower > MIN_WHITE_PIXELS:
+    M = cv2.moments(lower_band)
+    cx_l = int(M["m10"] / M["m00"])
+    cx_values.append(cx_l)
+    weights.append(0.4)  # Lower band weight
+
+if white_upper > MIN_WHITE_PIXELS:
+    M = cv2.moments(upper_band)
+    cx_u = int(M["m10"] / M["m00"])
+    cx_values.append(cx_u)
+    weights.append(0.6)  # Upper band weight
+
+cx = int(sum(c * wgt for c, wgt in zip(cx_values, weights)) / sum(weights))</pre>
+</div>
+
+<div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">7. GPIO Pin Configuration</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+import RPi.GPIO as GPIO
+
+GPIO.setmode(GPIO.BOARD)  # Physical pin numbering
+
+# L298N Motor Driver connections
+IN1, IN2, IN3, IN4 = 11, 13, 15, 16  # Direction pins
+ENA, ENB = 12, 18                     # PWM enable pins
+
+for pin in [IN1, IN2, IN3, IN4, ENA, ENB]:
+    GPIO.setup(pin, GPIO.OUT)
+    GPIO.output(pin, False)
+
+# Initialize PWM at 100 Hz
+pwmA = GPIO.PWM(ENA, 100)
+pwmB = GPIO.PWM(ENB, 100)
+pwmA.start(0)
+pwmB.start(0)</pre>
+</div>
+
+<div style="text-align: left; background-color: #f6f8fa; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <h3 style="font-size: 22px; margin-top: 0; margin-bottom: 10px; color: #111111;">8. Template Capture Code</h3>
+    <pre style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e1e4e8; overflow-x: auto; font-family: monospace; font-size: 14px; line-height: 1.5; color: #24292e;">
+from picamera2 import Picamera2
+import cv2
+import os
+
+# Create templates folder
+os.makedirs("templates", exist_ok=True)
+
+# Initialize camera
+picam2 = Picamera2()
+config = picam2.create_preview_configuration(main={"size": (320, 240)})
+picam2.configure(config)
+picam2.start()
+
+# Eight symbols to capture
+symbols = ["left_arrow", "right_arrow", "arrow_up", "arrow_down", 
+           "stop", "qr", "fingerprint", "recycle"]
+current = 0
+
+while True:
+    frame = picam2.capture_array()
+    display = frame.copy()
+    
+    cv2.putText(display, f"Capture: {symbols[current]}", (10, 30),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+    cv2.putText(display, f"Progress: {current+1}/{len(symbols)}", (10, 60),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    
+    cv2.imshow("Capture Template", display)
+    
+    key = cv2.waitKey(1) & 0xFF
+    if key == ord(' '):
+        filename = f"templates/{symbols[current]}.png"
+        cv2.imwrite(filename, frame)
+        print(f"Saved: {filename}")
+        current += 1
+        if current >= len(symbols):
+            break
+    elif key == ord('q'):
+        break
+
+cv2.destroyAllWindows()</pre>
+</div>
+</section>
+</body>
+</html>
